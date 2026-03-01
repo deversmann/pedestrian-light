@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pedestrian Light Controller</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Pedestrian Crossing Light Controller</h1>
+            <div class="connection-status" id="connection-status">
+                <span class="status-indicator" id="status-indicator"></span>
+                <span id="status-text">Connecting...</span>
+            </div>
+        </header>
+
+        <main>
+            <!-- Light Display -->
+            <section class="light-display">
+                <h2>Current State</h2>
+                <div class="lights">
+                    <div class="light-container">
+                        <img id="hand-light" src="{{ url_for('static', filename='images/hand-and-counter.png') }}" alt="Hand Signal" class="light-image">
+                        <p>Don't Walk</p>
+                    </div>
+                    <div class="light-container">
+                        <img id="man-light" src="{{ url_for('static', filename='images/man.png') }}" alt="Man Signal" class="light-image">
+                        <p>Walk</p>
+                    </div>
+                </div>
+                <div class="status-info">
+                    <div class="status-item">
+                        <strong>Mode:</strong> <span id="current-mode">Loading...</span>
+                    </div>
+                    <div class="status-item">
+                        <strong>State:</strong> <span id="current-state">Loading...</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Mode Selection -->
+            <section class="mode-selection">
+                <h2>Select Mode</h2>
+                <div class="mode-buttons">
+                    <button class="mode-button" data-mode="1">
+                        <span class="mode-number">1</span>
+                        <span class="mode-name">Off</span>
+                    </button>
+                    <button class="mode-button" data-mode="2">
+                        <span class="mode-number">2</span>
+                        <span class="mode-name">Hand Only</span>
+                    </button>
+                    <button class="mode-button" data-mode="3">
+                        <span class="mode-number">3</span>
+                        <span class="mode-name">Man Only</span>
+                    </button>
+                    <button class="mode-button" data-mode="4">
+                        <span class="mode-number">4</span>
+                        <span class="mode-name">Alternate</span>
+                    </button>
+                    <button class="mode-button" data-mode="5">
+                        <span class="mode-number">5</span>
+                        <span class="mode-name">Full Cycle</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Configuration Panel -->
+            <section class="config-panel">
+                <h2>Configuration</h2>
+                <div id="config-content">
+                    <p class="config-message">Select a mode to configure</p>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <p>Pedestrian Light Controller v1.0</p>
+        </footer>
+    </div>
+
+    <!-- Configuration Forms (Templates) -->
+    <template id="config-mode-1">
+        <p class="config-message">Mode 1 has no configurable options.</p>
+    </template>
+
+    <template id="config-mode-2">
+        <form class="config-form" data-mode="2">
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" name="steady" id="mode2-steady" checked>
+                    Steady (unchecked = blinking)
+                </label>
+            </div>
+            <div id="mode2-blink-config" style="display: none;">
+                <div class="form-group">
+                    <label for="mode2-blink-on">Blink On Time (seconds):</label>
+                    <input type="number" name="blink_on" id="mode2-blink-on" value="0.5" min="0.1" max="5.0" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label for="mode2-blink-off">Blink Off Time (seconds):</label>
+                    <input type="number" name="blink_off" id="mode2-blink-off" value="0.5" min="0.1" max="5.0" step="0.1">
+                </div>
+            </div>
+            <button type="submit" class="apply-button">Apply Configuration</button>
+        </form>
+    </template>
+
+    <template id="config-mode-3">
+        <form class="config-form" data-mode="3">
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" name="steady" id="mode3-steady" checked>
+                    Steady (unchecked = blinking)
+                </label>
+            </div>
+            <div id="mode3-blink-config" style="display: none;">
+                <div class="form-group">
+                    <label for="mode3-blink-on">Blink On Time (seconds):</label>
+                    <input type="number" name="blink_on" id="mode3-blink-on" value="0.5" min="0.1" max="5.0" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label for="mode3-blink-off">Blink Off Time (seconds):</label>
+                    <input type="number" name="blink_off" id="mode3-blink-off" value="0.5" min="0.1" max="5.0" step="0.1">
+                </div>
+            </div>
+            <button type="submit" class="apply-button">Apply Configuration</button>
+        </form>
+    </template>
+
+    <template id="config-mode-4">
+        <form class="config-form" data-mode="4">
+            <h3>Hand Phase</h3>
+            <div class="form-group">
+                <label for="mode4-hand-duration">Hand Duration (seconds):</label>
+                <input type="number" name="hand_duration" id="mode4-hand-duration" value="30.0" min="0.1" max="3600" step="0.1">
+            </div>
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" name="hand_blink" id="mode4-hand-blink">
+                    Hand Blinking
+                </label>
+            </div>
+            <div id="mode4-hand-blink-config" style="display: none;">
+                <div class="form-group">
+                    <label for="mode4-hand-blink-on">Blink On (seconds):</label>
+                    <input type="number" name="hand_blink_on" id="mode4-hand-blink-on" value="0.5" min="0.1" max="5.0" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label for="mode4-hand-blink-off">Blink Off (seconds):</label>
+                    <input type="number" name="hand_blink_off" id="mode4-hand-blink-off" value="0.5" min="0.1" max="5.0" step="0.1">
+                </div>
+            </div>
+
+            <h3>Man Phase</h3>
+            <div class="form-group">
+                <label for="mode4-man-duration">Man Duration (seconds):</label>
+                <input type="number" name="man_duration" id="mode4-man-duration" value="15.0" min="0.1" max="3600" step="0.1">
+            </div>
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" name="man_blink" id="mode4-man-blink">
+                    Man Blinking
+                </label>
+            </div>
+            <div id="mode4-man-blink-config" style="display: none;">
+                <div class="form-group">
+                    <label for="mode4-man-blink-on">Blink On (seconds):</label>
+                    <input type="number" name="man_blink_on" id="mode4-man-blink-on" value="0.5" min="0.1" max="5.0" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label for="mode4-man-blink-off">Blink Off (seconds):</label>
+                    <input type="number" name="man_blink_off" id="mode4-man-blink-off" value="0.5" min="0.1" max="5.0" step="0.1">
+                </div>
+            </div>
+
+            <button type="submit" class="apply-button">Apply Configuration</button>
+        </form>
+    </template>
+
+    <template id="config-mode-5">
+        <form class="config-form" data-mode="5">
+            <div class="form-group">
+                <label for="mode5-man-duration">Man Light Duration (seconds):</label>
+                <input type="number" name="man_duration" id="mode5-man-duration" value="15.0" min="0.1" max="3600" step="0.1">
+            </div>
+            <div class="form-group">
+                <label for="mode5-hand-blink-duration">Hand Blinking Duration (seconds):</label>
+                <input type="number" name="hand_blink_duration" id="mode5-hand-blink-duration" value="15.0" min="0.1" max="3600" step="0.1">
+            </div>
+            <div class="form-group">
+                <label for="mode5-hand-solid-duration">Hand Solid Duration (seconds):</label>
+                <input type="number" name="hand_solid_duration" id="mode5-hand-solid-duration" value="30.0" min="0.1" max="3600" step="0.1">
+            </div>
+            <div class="form-group">
+                <label for="mode5-blink-on">Blink On Time (seconds):</label>
+                <input type="number" name="blink_on" id="mode5-blink-on" value="0.5" min="0.1" max="5.0" step="0.1">
+            </div>
+            <div class="form-group">
+                <label for="mode5-blink-off">Blink Off Time (seconds):</label>
+                <input type="number" name="blink_off" id="mode5-blink-off" value="0.5" min="0.1" max="5.0" step="0.1">
+            </div>
+            <button type="submit" class="apply-button">Apply Configuration</button>
+        </form>
+    </template>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

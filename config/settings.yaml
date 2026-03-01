@@ -1,0 +1,32 @@
+current_mode: 5
+modes:
+  mode_2:
+    steady: true
+    blink_on: 0.5
+    blink_off: 0.5
+  mode_3:
+    steady: true
+    blink_on: 0.5
+    blink_off: 0.5
+  mode_4:
+    hand_duration: 30.0
+    man_duration: 15.0
+    hand_blink: false
+    man_blink: false
+    hand_blink_on: 0.5
+    hand_blink_off: 0.5
+    man_blink_on: 0.5
+    man_blink_off: 0.5
+  mode_5:
+    man_duration: 15.0
+    hand_blink_duration: 15.0
+    hand_solid_duration: 30.0
+    blink_on: 0.5
+    blink_off: 0.5
+server:
+  host: 0.0.0.0
+  port: 5000
+  debug: false
+gpio:
+  hand_pin: 6
+  man_pin: 22

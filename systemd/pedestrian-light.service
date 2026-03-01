@@ -1,0 +1,20 @@
+[Unit]
+Description=Pedestrian Light Controller
+After=network.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/pedestrian-light
+Environment="PATH=/home/pi/.pyenv/versions/pedestrian-light/bin"
+ExecStart=/home/pi/.pyenv/versions/pedestrian-light/bin/python main.py
+Restart=always
+RestartSec=10
+
+# Ensure graceful shutdown
+KillMode=mixed
+KillSignal=SIGTERM
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target
